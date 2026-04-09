@@ -6,6 +6,7 @@
 
 - Zero-config repo scanning from the nearest `.git` root
 - Patch bump by default, with `--minor` and `--major` overrides
+- Optional `--commit` / `-c` flag to create a git commit after a successful bump
 - Supports common version locations out of the box
 - Refuses to guess when a recognized version field is invalid
 - Updates every supported version field it finds, even when files currently disagree
@@ -35,6 +36,7 @@ Only existing recognized fields with a valid supported format are updated. Missi
 bump
 bump --minor
 bump --major
+bump --commit
 ```
 
 Example output:

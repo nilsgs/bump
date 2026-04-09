@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 
 	"bump/internal/bump"
+	"bump/internal/gitutil"
+	"bump/internal/repo"
 	"bump/internal/semver"
 
 	"github.com/spf13/cobra"
@@ -22,6 +24,7 @@ func NewRootCmd() *cobra.Command {
 	var patch bool
 	var minor bool
 	var major bool
+	var shouldCommit bool
 
 	root := &cobra.Command{
 		Use:           "bump",
@@ -41,12 +44,33 @@ func NewRootCmd() *cobra.Command {
 				return fmt.Errorf("get working directory: %w", err)
 			}
 
+			if shouldCommit {
+				rootDir, err := repo.FindRoot(cwd)
+				if err != nil {
+					return err
+				}
+				if err := gitutil.EnsureClean(rootDir); err != nil {
+					return err
+				}
+			}
+
 			result, err := bump.Run(cwd, part)
 			if err != nil {
 				return err
 			}
 
+			var subject string
+			if shouldCommit {
+				subject, err = gitutil.Commit(result.Root, result.Changes)
+				if err != nil {
+					return err
+				}
+			}
+
 			printResult(cmd.OutOrStdout(), result)
+			if shouldCommit {
+				fmt.Fprintf(cmd.OutOrStdout(), "Created commit: %s\n", subject)
+			}
 			return nil
 		},
 	}
@@ -56,6 +80,7 @@ func NewRootCmd() *cobra.Command {
 	root.Flags().BoolVar(&patch, "patch", false, "increment the patch version (default)")
 	root.Flags().BoolVar(&minor, "minor", false, "increment the minor version")
 	root.Flags().BoolVar(&major, "major", false, "increment the major version")
+	root.Flags().BoolVarP(&shouldCommit, "commit", "c", false, "commit the version changes after a successful bump")
 
 	return root
 }

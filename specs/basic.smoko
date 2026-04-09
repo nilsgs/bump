@@ -98,3 +98,20 @@ Feature: bump updates known version files
     Then exit code is not 0
     Then file "VERSION" contains "1.2.3"
     Then stderr contains "must be MAJOR.MINOR.PATCH.REVISION"
+
+  Scenario: commit flag creates a git commit after bumping
+    Given a file "VERSION" with content:
+      1.2.3
+    When I run "sh -c 'rm -rf .git && git init >/dev/null && git config user.email test@example.com && git config user.name test-user && git add VERSION && git commit -m initial >/dev/null && bump --commit && git log -1 --pretty=%B'"
+    Then exit code is 0
+    Then file "VERSION" contains "1.2.4"
+    Then output contains "Created commit: Bump version to 1.2.4"
+    Then output contains "VERSION (version): 1.2.3 -> 1.2.4"
+
+  Scenario: commit flag fails before writing when the worktree is dirty
+    Given a file "VERSION" with content:
+      1.2.3
+    When I run "sh -c 'rm -rf .git && git init >/dev/null && git config user.email test@example.com && git config user.name test-user && git add VERSION && git commit -m initial >/dev/null && printf dirty > notes.txt && bump --commit'"
+    Then exit code is not 0
+    Then file "VERSION" contains "1.2.3"
+    Then stderr contains "working tree is not clean"
