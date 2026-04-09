@@ -51,7 +51,7 @@ func TestPlanJSONFileInvalidVersionFails(t *testing.T) {
 }
 
 func TestPlanXMLFileUpdatesKnownElements(t *testing.T) {
-	input := []byte("<Project>\n  <PropertyGroup>\n    <Version>1.2.3</Version>\n    <PackageVersion>2.3.4</PackageVersion>\n  </PropertyGroup>\n</Project>\n")
+	input := []byte("<Project>\n  <PropertyGroup>\n    <Version>1.2.3</Version>\n    <PackageVersion>2.3.4</PackageVersion>\n    <AssemblyVersion>0.5.1.0</AssemblyVersion>\n    <FileVersion>\n      0.5.1.0\n    </FileVersion>\n  </PropertyGroup>\n</Project>\n")
 	planned, err := Plan("App.csproj", input, semver.PartMajor)
 	if err != nil {
 		t.Fatalf("Plan() unexpected error: %v", err)
@@ -64,6 +64,12 @@ func TestPlanXMLFileUpdatesKnownElements(t *testing.T) {
 	if !strings.Contains(got, "<PackageVersion>3.0.0</PackageVersion>") {
 		t.Fatalf("planned content = %q, missing updated PackageVersion element", got)
 	}
+	if !strings.Contains(got, "<AssemblyVersion>1.0.0.0</AssemblyVersion>") {
+		t.Fatalf("planned content = %q, missing updated AssemblyVersion element", got)
+	}
+	if !strings.Contains(got, "<FileVersion>\n      1.0.0.0\n    </FileVersion>") {
+		t.Fatalf("planned content = %q, missing updated FileVersion element with preserved whitespace", got)
+	}
 }
 
 func TestPlanXMLFileInvalidVersionFails(t *testing.T) {
@@ -71,5 +77,16 @@ func TestPlanXMLFileInvalidVersionFails(t *testing.T) {
 	_, err := Plan("Directory.Build.props", input, semver.PartPatch)
 	if err == nil {
 		t.Fatal("Plan() expected error for invalid xml semantic version")
+	}
+}
+
+func TestPlanXMLFileInvalidDotNetVersionFails(t *testing.T) {
+	input := []byte("<Project><PropertyGroup><AssemblyVersion>1.2.3</AssemblyVersion></PropertyGroup></Project>")
+	_, err := Plan("Directory.Build.props", input, semver.PartPatch)
+	if err == nil {
+		t.Fatal("Plan() expected error for invalid .NET version")
+	}
+	if !strings.Contains(err.Error(), "AssemblyVersion must be MAJOR.MINOR.PATCH.REVISION") {
+		t.Fatalf("Plan() error = %q, missing .NET version requirement", err)
 	}
 }

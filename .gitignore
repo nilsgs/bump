@@ -2,4 +2,6 @@ bump
 bump.exe
 dist/
 
+!src/internal/bump
+
 .vscode/

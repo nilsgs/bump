@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 
+	"bump/internal/dotnetversion"
 	"bump/internal/semver"
 )
 
@@ -85,11 +86,10 @@ func planJSONFile(path string, data []byte, part semver.Part) (*PlannedFile, err
 		return nil, nil
 	}
 
-	current, err := semver.Parse(currentRaw)
+	current, next, err := bumpSemVerString(currentRaw, part)
 	if err != nil {
 		return nil, fmt.Errorf("%s: version must be MAJOR.MINOR.PATCH: %w", path, err)
 	}
-	next := current.Bump(part).String()
 
 	content := make([]byte, 0, len(data)+(len(next)-len(currentRaw)))
 	content = append(content, data[:start]...)
@@ -100,7 +100,7 @@ func planJSONFile(path string, data []byte, part semver.Part) (*PlannedFile, err
 		Path: path,
 		Updates: []Update{{
 			Field:      "version",
-			OldVersion: current.String(),
+			OldVersion: current,
 			NewVersion: next,
 		}},
 		Content: content,
@@ -112,10 +112,15 @@ func planXMLFile(path string, data []byte, part semver.Part) (*PlannedFile, erro
 		return nil, fmt.Errorf("%s: parse xml: %w", path, err)
 	}
 
-	tags := []string{"PackageVersion", "Version", "VersionPrefix"}
 	var replacements []replacement
-	for _, tag := range tags {
-		planned, err := planXMLTag(path, data, tag, part)
+	for _, config := range []xmlTagConfig{
+		{Tag: "PackageVersion", Requirement: "MAJOR.MINOR.PATCH", Bump: bumpSemVerString},
+		{Tag: "Version", Requirement: "MAJOR.MINOR.PATCH", Bump: bumpSemVerString},
+		{Tag: "VersionPrefix", Requirement: "MAJOR.MINOR.PATCH", Bump: bumpSemVerString},
+		{Tag: "AssemblyVersion", Requirement: "MAJOR.MINOR.PATCH.REVISION", Bump: bumpDotNetVersionString},
+		{Tag: "FileVersion", Requirement: "MAJOR.MINOR.PATCH.REVISION", Bump: bumpDotNetVersionString},
+	} {
+		planned, err := planXMLTag(path, data, config, part)
 		if err != nil {
 			return nil, err
 		}
@@ -152,8 +157,16 @@ func planXMLFile(path string, data []byte, part semver.Part) (*PlannedFile, erro
 	}, nil
 }
 
-func planXMLTag(path string, data []byte, tag string, part semver.Part) ([]replacement, error) {
-	pattern := regexp.MustCompile(`(?s)(<\s*` + regexp.QuoteMeta(tag) + `\s*>)(.*?)(<\s*/\s*` + regexp.QuoteMeta(tag) + `\s*>)`)
+type versionBumpFunc func(string, semver.Part) (string, string, error)
+
+type xmlTagConfig struct {
+	Tag         string
+	Requirement string
+	Bump        versionBumpFunc
+}
+
+func planXMLTag(path string, data []byte, config xmlTagConfig, part semver.Part) ([]replacement, error) {
+	pattern := regexp.MustCompile(`(?s)(<\s*` + regexp.QuoteMeta(config.Tag) + `\s*>)(.*?)(<\s*/\s*` + regexp.QuoteMeta(config.Tag) + `\s*>)`)
 	matches := pattern.FindAllSubmatchIndex(data, -1)
 	if len(matches) == 0 {
 		return nil, nil
@@ -164,21 +177,38 @@ func planXMLTag(path string, data []byte, tag string, part semver.Part) ([]repla
 		contentStart, contentEnd := match[4], match[5]
 		inner := string(data[contentStart:contentEnd])
 		trimmed := strings.TrimSpace(inner)
-		current, err := semver.Parse(trimmed)
+		current, next, err := config.Bump(trimmed, part)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %s must be MAJOR.MINOR.PATCH: %w", path, tag, err)
+			return nil, fmt.Errorf("%s: %s must be %s: %w", path, config.Tag, config.Requirement, err)
 		}
-		next := current.Bump(part).String()
 		replacements = append(replacements, replacement{
 			start: contentStart,
 			end:   contentEnd,
 			text:  preserveInnerWhitespace(inner, next),
-			field: tag,
-			old:   current.String(),
+			field: config.Tag,
+			old:   current,
 			new:   next,
 		})
 	}
 	return replacements, nil
+}
+
+func bumpSemVerString(raw string, part semver.Part) (string, string, error) {
+	current, err := semver.Parse(raw)
+	if err != nil {
+		return "", "", err
+	}
+	next := current.Bump(part).String()
+	return current.String(), next, nil
+}
+
+func bumpDotNetVersionString(raw string, part semver.Part) (string, string, error) {
+	current, err := dotnetversion.Parse(raw)
+	if err != nil {
+		return "", "", err
+	}
+	next := current.Bump(part).String()
+	return current.String(), next, nil
 }
 
 func validateXML(data []byte) error {

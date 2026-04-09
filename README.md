@@ -1,4 +1,4 @@
-# `bump` - Zero-config semver bumps for repos
+# `bump` - Zero-config version bumps for repos
 
 `bump` finds known version fields in a repository and increments them in place. It is convention-based by design: no config file, no subcommands, and patch bumps by default.
 
@@ -25,9 +25,9 @@ Supported fields:
 - `VERSION`: entire file content
 - `.curriculum`: top-level JSON `version`
 - `package.json`: top-level JSON `version`
-- `*.csproj` and `Directory.Build.props`: XML `<Version>`, `<VersionPrefix>`, and `<PackageVersion>`
+- `*.csproj` and `Directory.Build.props`: XML `<Version>`, `<VersionPrefix>`, and `<PackageVersion>` as SemVer, plus `<AssemblyVersion>` and `<FileVersion>` as four-part numeric versions
 
-Only existing recognized fields with a valid `MAJOR.MINOR.PATCH` value are updated. Missing fields are ignored. A malformed supported file or an invalid recognized version value causes the run to fail before any files are written.
+Only existing recognized fields with a valid supported format are updated. Missing fields are ignored. A malformed supported file or an invalid recognized version value causes the run to fail before any files are written.
 
 ## Usage
 

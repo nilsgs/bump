@@ -25,8 +25,8 @@ func NewRootCmd() *cobra.Command {
 
 	root := &cobra.Command{
 		Use:           "bump",
-		Short:         "Bump semantic versions in a repository",
-		Long:          "bump scans the nearest Git repository for known version files and increments each supported semantic version field in place.",
+		Short:         "Bump known version fields in a repository",
+		Long:          "bump scans the nearest Git repository for known version files and increments each supported version field in place.",
 		Args:          cobra.NoArgs,
 		SilenceUsage:  true,
 		SilenceErrors: true,
