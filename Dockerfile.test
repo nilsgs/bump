@@ -1,0 +1,8 @@
+FROM golang:1.26 AS builder
+WORKDIR /build
+COPY src/ .
+RUN go build -o /usr/local/bin/bump .
+
+FROM debian:bookworm-slim
+COPY --from=builder /usr/local/bin/bump /usr/local/bin/bump
+WORKDIR /smoko-work

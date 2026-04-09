@@ -1,0 +1,66 @@
+# `bump` - Zero-config semver bumps for repos
+
+`bump` finds known version fields in a repository and increments them in place. It is convention-based by design: no config file, no subcommands, and patch bumps by default.
+
+## Features
+
+- Zero-config repo scanning from the nearest `.git` root
+- Patch bump by default, with `--minor` and `--major` overrides
+- Supports common version locations out of the box
+- Refuses to guess when a recognized version field is invalid
+- Updates every supported version field it finds, even when files currently disagree
+
+## Supported file types
+
+`bump` scans for these files recursively:
+
+- `VERSION`
+- `.curriculum`
+- `package.json`
+- `*.csproj`
+- `Directory.Build.props`
+
+Supported fields:
+
+- `VERSION`: entire file content
+- `.curriculum`: top-level JSON `version`
+- `package.json`: top-level JSON `version`
+- `*.csproj` and `Directory.Build.props`: XML `<Version>`, `<VersionPrefix>`, and `<PackageVersion>`
+
+Only existing recognized fields with a valid `MAJOR.MINOR.PATCH` value are updated. Missing fields are ignored. A malformed supported file or an invalid recognized version value causes the run to fail before any files are written.
+
+## Usage
+
+```bash
+bump
+bump --minor
+bump --major
+```
+
+Example output:
+
+```text
+VERSION (version): 0.1.0 -> 0.1.1
+src/app/package.json (version): 2.4.9 -> 2.4.10
+Updated 2 version fields in 2 files.
+```
+
+## Installation
+
+```bash
+./install.sh
+.\install.ps1
+make build
+make install
+```
+
+## Development
+
+```bash
+make test-local
+make test
+make build-test-image
+make test-smoko
+```
+
+Build metadata is read from the root `VERSION` file and injected with `-ldflags`, matching the pattern used in the reference tools in this workspace.

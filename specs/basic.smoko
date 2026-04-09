@@ -1,0 +1,74 @@
+Feature: bump updates known version files
+  bump scans from the repo root, updates supported version fields, and fails
+  before writing when a recognized version field is invalid.
+
+  Image: bump-test:latest
+
+  Background:
+    Given the directory ".git" exists
+    Given a file ".git/HEAD" exists
+
+  Scenario: defaults to patch bumps
+    Given a file "VERSION" with content:
+      1.2.3
+    When I run "bump"
+    Then exit code is 0
+    Then file "VERSION" contains "1.2.4"
+    Then output contains "Updated 1 version fields in 1 files"
+
+  Scenario: bumps minor versions
+    Given a file "package.json" with content:
+      {
+        "name": "sample",
+        "version": "2.4.9"
+      }
+    When I run "bump --minor"
+    Then exit code is 0
+    Then file "package.json" contains "2.5.0"
+
+  Scenario: bumps major versions from a nested directory
+    Given the directory "src/App" exists
+    Given a file "src/App/App.csproj" with content:
+      <Project>
+        <PropertyGroup>
+          <Version>0.9.1</Version>
+        </PropertyGroup>
+      </Project>
+    When I run "sh -c 'cd src/App && bump --major'"
+    Then exit code is 0
+    Then file "src/App/App.csproj" contains "1.0.0"
+
+  Scenario: updates multiple supported files in one run
+    Given a file "VERSION" with content:
+      1.0.0
+    Given a file ".curriculum" with content:
+      {
+        "version": "3.1.4",
+        "skills": [],
+        "dependencies": []
+      }
+    When I run "bump"
+    Then exit code is 0
+    Then file "VERSION" contains "1.0.1"
+    Then file ".curriculum" contains "3.1.5"
+
+  Scenario: fails when multiple bump flags are set
+    Given a file "VERSION" with content:
+      1.2.3
+    When I run "bump --minor --major"
+    Then exit code is not 0
+    Then stderr contains "exactly one bump flag"
+
+  Scenario: invalid recognized versions fail without partial writes
+    Given a file "VERSION" with content:
+      1.2.3
+    Given a file "Directory.Build.props" with content:
+      <Project>
+        <PropertyGroup>
+          <Version>1.2</Version>
+        </PropertyGroup>
+      </Project>
+    When I run "bump"
+    Then exit code is not 0
+    Then file "VERSION" contains "1.2.3"
+    Then stderr contains "must be MAJOR.MINOR.PATCH"
