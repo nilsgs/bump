@@ -1,0 +1,3 @@
+image = "bump-test:latest"
+timeout = 3
+build = "docker build -f Dockerfile.test -t bump-test:latest ."

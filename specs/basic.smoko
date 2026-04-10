@@ -2,8 +2,6 @@ Feature: bump updates known version files
   bump scans from the repo root, updates supported version fields, and fails
   before writing when a recognized version field is invalid.
 
-  Image: bump-test:latest
-
   Background:
     Given the directory ".git" exists
     Given a file ".git/HEAD" exists
@@ -13,8 +11,8 @@ Feature: bump updates known version files
       1.2.3
     When I run "bump"
     Then exit code is 0
-    Then file "VERSION" contains "1.2.4"
-    Then output contains "Updated 1 version fields in 1 files"
+    Then file "VERSION" equals "1.2.4"
+    Then stdout contains "Updated 1 version fields in 1 files"
 
   Scenario: bumps minor versions
     Given a file "package.json" with content:
@@ -34,7 +32,8 @@ Feature: bump updates known version files
           <Version>0.9.1</Version>
         </PropertyGroup>
       </Project>
-    When I run "sh -c 'cd src/App && bump --major'"
+    Given the working directory is "src/App"
+    When I run "bump --major"
     Then exit code is 0
     Then file "src/App/App.csproj" contains "1.0.0"
 
@@ -55,7 +54,7 @@ Feature: bump updates known version files
   Scenario: fails when multiple bump flags are set
     Given a file "VERSION" with content:
       1.2.3
-    When I run "bump --minor --major"
+    When I run "bump --minor --major" expecting exit code 1
     Then exit code is not 0
     Then stderr contains "exactly one bump flag"
 
@@ -68,9 +67,9 @@ Feature: bump updates known version files
           <Version>1.2</Version>
         </PropertyGroup>
       </Project>
-    When I run "bump"
+    When I run "bump" expecting exit code 1
     Then exit code is not 0
-    Then file "VERSION" contains "1.2.3"
+    Then file "VERSION" equals "1.2.3"
     Then stderr contains "must be MAJOR.MINOR.PATCH"
 
   Scenario: updates dotnet assembly version fields
@@ -94,24 +93,38 @@ Feature: bump updates known version files
           <AssemblyVersion>1.2.3</AssemblyVersion>
         </PropertyGroup>
       </Project>
-    When I run "bump"
+    When I run "bump" expecting exit code 1
     Then exit code is not 0
-    Then file "VERSION" contains "1.2.3"
+    Then file "VERSION" equals "1.2.3"
     Then stderr contains "must be MAJOR.MINOR.PATCH.REVISION"
 
   Scenario: commit flag creates a git commit after bumping
     Given a file "VERSION" with content:
       1.2.3
-    When I run "sh -c 'rm -rf .git && git init >/dev/null && git config user.email test@example.com && git config user.name test-user && git add VERSION && git commit -m initial >/dev/null && bump --commit && git log -1 --pretty=%B'"
+    Given I run "rm -rf .git"
+    Given I run "git init"
+    Given I run "git config user.email test@example.com"
+    Given I run "git config user.name test-user"
+    Given I run "git add VERSION"
+    Given I run "git commit -m initial"
+    When I run "bump --commit"
     Then exit code is 0
-    Then file "VERSION" contains "1.2.4"
-    Then output contains "Created commit: Bump version to 1.2.4"
-    Then output contains "VERSION (version): 1.2.3 -> 1.2.4"
+    Then file "VERSION" equals "1.2.4"
+    Then stdout contains "Created commit: Bump version to 1.2.4"
+    Then stdout contains "VERSION (version): 1.2.3 -> 1.2.4"
 
   Scenario: commit flag fails before writing when the worktree is dirty
     Given a file "VERSION" with content:
       1.2.3
-    When I run "sh -c 'rm -rf .git && git init >/dev/null && git config user.email test@example.com && git config user.name test-user && git add VERSION && git commit -m initial >/dev/null && printf dirty > notes.txt && bump --commit'"
+    Given I run "rm -rf .git"
+    Given I run "git init"
+    Given I run "git config user.email test@example.com"
+    Given I run "git config user.name test-user"
+    Given I run "git add VERSION"
+    Given I run "git commit -m initial"
+    Given a file "notes.txt" with content:
+      dirty
+    When I run "bump --commit" expecting exit code 1
     Then exit code is not 0
-    Then file "VERSION" contains "1.2.3"
+    Then file "VERSION" equals "1.2.3"
     Then stderr contains "working tree is not clean"
