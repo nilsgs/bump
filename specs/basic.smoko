@@ -98,6 +98,13 @@ Feature: bump updates known version files
     Then file "VERSION" equals "1.2.3"
     Then stderr contains "must be MAJOR.MINOR.PATCH.REVISION"
 
+  Scenario: handles UTF-16 LE encoded VERSION file
+    Given I run "make-utf16le VERSION 1.2.3"
+    When I run "bump"
+    Then exit code is 0
+    Then file "VERSION" equals "1.2.4"
+    Then stdout contains "1.2.3 -> 1.2.4"
+
   Scenario: commit flag creates a git commit after bumping
     Given a file "VERSION" with content:
       1.2.3

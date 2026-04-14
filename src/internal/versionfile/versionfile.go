@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf16"
 
 	"bump/internal/dotnetversion"
 	"bump/internal/semver"
@@ -38,6 +39,12 @@ type replacement struct {
 }
 
 func Plan(path string, data []byte, part semver.Part) (*PlannedFile, error) {
+	normalized, err := normalizeEncoding(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: decode file encoding: %w", path, err)
+	}
+	data = normalized
+
 	base := filepath.Base(path)
 
 	switch {
@@ -363,8 +370,7 @@ func skipJSONValue(data []byte, start int) (int, error) {
 	}
 }
 
-func skipNestedJSON(data []byte, start int) (int, error) {
-	var stack []byte
+func skipNestedJSON(data []byte, start int) (int, error) {	var stack []byte
 	stack = append(stack, data[start])
 
 	for i := start + 1; i < len(data); i++ {
@@ -397,4 +403,32 @@ func skipNestedJSON(data []byte, start int) (int, error) {
 	}
 
 	return 0, fmt.Errorf("unterminated JSON value")
+}
+
+func normalizeEncoding(data []byte) ([]byte, error) {
+	switch {
+	case bytes.HasPrefix(data, []byte{0xff, 0xfe}):
+		return decodeUTF16(data[2:], true)
+	case bytes.HasPrefix(data, []byte{0xfe, 0xff}):
+		return decodeUTF16(data[2:], false)
+	case bytes.HasPrefix(data, []byte{0xef, 0xbb, 0xbf}):
+		return data[3:], nil
+	default:
+		return data, nil
+	}
+}
+
+func decodeUTF16(b []byte, littleEndian bool) ([]byte, error) {
+	if len(b)%2 != 0 {
+		return nil, fmt.Errorf("odd-length UTF-16 data")
+	}
+	u16 := make([]uint16, len(b)/2)
+	for i := range u16 {
+		if littleEndian {
+			u16[i] = uint16(b[2*i]) | uint16(b[2*i+1])<<8
+		} else {
+			u16[i] = uint16(b[2*i])<<8 | uint16(b[2*i+1])
+		}
+	}
+	return []byte(string(utf16.Decode(u16))), nil
 }

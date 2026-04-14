@@ -8,4 +8,8 @@ RUN apt-get update \
   && apt-get install -y --no-install-recommends git \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=builder /usr/local/bin/bump /usr/local/bin/bump
+RUN printf '%s\n' '#!/bin/sh' \
+    '{ printf '"'"'\377\376'"'"'; printf '"'"'%s\n'"'"' "$2" | iconv -f UTF-8 -t UTF-16LE; } > "$1"' \
+    > /usr/local/bin/make-utf16le \
+    && chmod +x /usr/local/bin/make-utf16le
 WORKDIR /smoko-work
