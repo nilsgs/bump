@@ -52,17 +52,30 @@ Updated 2 version fields in 2 files.
 ```bash
 ./install.sh
 .\install.ps1
-make build
-make install
 ```
 
 ## Development
 
+Prerequisites:
+
+- Go 1.26+
+- Task v3, installed from the official instructions: <https://taskfile.dev/docs/installation>
+- Docker or Podman for `task smoke` and `task ci`
+
 ```bash
-make test-local
-make test
-make build-test-image
-make test-smoko
+task test     # native Go tests
+task build    # build local binary into dist/
+task install  # copy dist/bump to ~/.bump/bin
+task smoke    # run Smoko specs; .smokorc builds the test image
+task ci       # run test, build, and smoke
+task cross    # build the full OS/architecture matrix into dist/
+task clean    # remove dist/
+```
+
+Equivalent native Go test command for debugging Task itself:
+
+```bash
+cd src && go test ./... -v -count=1
 ```
 
 Build metadata is read from the root `VERSION` file and injected with `-ldflags`, matching the pattern used in the reference tools in this workspace.

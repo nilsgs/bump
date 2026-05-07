@@ -3,17 +3,9 @@ set -euo pipefail
 
 INSTALL_DIR="$HOME/.bump/bin"
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
-VERSION=$(cat "$REPO_DIR/VERSION")
-COMMIT=$(git -C "$REPO_DIR" rev-parse --short HEAD 2>/dev/null || echo "unknown")
 
-echo "Building bump v${VERSION}+${COMMIT}..."
-cd "$REPO_DIR/src"
-go build -ldflags "-s -w -X bump/cmd.version=${VERSION} -X bump/cmd.commit=${COMMIT}" -o "$REPO_DIR/bump" .
-
-echo "Installing to $INSTALL_DIR..."
-mkdir -p "$INSTALL_DIR"
-mv "$REPO_DIR/bump" "$INSTALL_DIR/bump"
-chmod +x "$INSTALL_DIR/bump"
+sh "$REPO_DIR/scripts/build.sh"
+sh "$REPO_DIR/scripts/install.sh"
 
 add_to_path() {
     local profile="$1"
