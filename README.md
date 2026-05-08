@@ -1,3 +1,5 @@
+![Banner](img/banner.png)
+
 # bump
 
 bump is a zero-config CLI for incrementing known version fields in a repository.
