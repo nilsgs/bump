@@ -1,11 +1,12 @@
+@version
 Feature: bump updates known version files
   bump scans from the repo root, updates supported version fields, and fails
   before writing when a recognized version field is invalid.
 
   Background:
-    Given the directory ".git" exists
-    Given a file ".git/HEAD" exists
+    Given a git repository "." exists
 
+  @patch
   Scenario: defaults to patch bumps
     Given a file "VERSION" with content:
       1.2.3
@@ -14,6 +15,7 @@ Feature: bump updates known version files
     Then file "VERSION" equals "1.2.4"
     Then stdout contains "Updated 1 version fields in 1 files"
 
+  @minor
   Scenario: bumps minor versions
     Given a file "package.json" with content:
       {
@@ -24,6 +26,7 @@ Feature: bump updates known version files
     Then exit code is 0
     Then file "package.json" contains "2.5.0"
 
+  @major @workdir
   Scenario: bumps major versions from a nested directory
     Given the directory "src/App" exists
     Given a file "src/App/App.csproj" with content:
@@ -37,6 +40,7 @@ Feature: bump updates known version files
     Then exit code is 0
     Then file "src/App/App.csproj" contains "1.0.0"
 
+  @multi-file
   Scenario: updates multiple supported files in one run
     Given a file "VERSION" with content:
       1.0.0
@@ -51,6 +55,7 @@ Feature: bump updates known version files
     Then file "VERSION" contains "1.0.1"
     Then file ".curriculum" contains "3.1.5"
 
+  @failure
   Scenario: fails when multiple bump flags are set
     Given a file "VERSION" with content:
       1.2.3
@@ -58,6 +63,7 @@ Feature: bump updates known version files
     Then exit code is not 0
     Then stderr contains "exactly one bump flag"
 
+  @failure
   Scenario: invalid recognized versions fail without partial writes
     Given a file "VERSION" with content:
       1.2.3
@@ -72,6 +78,7 @@ Feature: bump updates known version files
     Then file "VERSION" equals "1.2.3"
     Then stderr contains "must be MAJOR.MINOR.PATCH"
 
+  @dotnet @minor
   Scenario: updates dotnet assembly version fields
     Given a file "Directory.Build.props" with content:
       <Project>
@@ -84,6 +91,7 @@ Feature: bump updates known version files
     Then exit code is 0
     Then file "Directory.Build.props" contains "0.6.0.0"
 
+  @dotnet @failure
   Scenario: invalid dotnet assembly versions fail without partial writes
     Given a file "VERSION" with content:
       1.2.3
@@ -98,33 +106,25 @@ Feature: bump updates known version files
     Then file "VERSION" equals "1.2.3"
     Then stderr contains "must be MAJOR.MINOR.PATCH.REVISION"
 
+  @git
   Scenario: commit flag creates a git commit after bumping
-    Given a file "VERSION" with content:
+    Given git repository "." has committed file "VERSION" with content:
       1.2.3
-    Given I run "rm -rf .git"
-    Given I run "git init"
-    Given I run "git config user.email test@example.com"
-    Given I run "git config user.name test-user"
-    Given I run "git add VERSION"
-    Given I run "git commit -m initial"
     When I run "bump --commit"
     Then exit code is 0
     Then file "VERSION" equals "1.2.4"
     Then stdout contains "Created commit: Bump version to 1.2.4"
     Then stdout contains "VERSION (version): 1.2.3 -> 1.2.4"
+    Then git repository "." is clean
 
+  @dirty @failure @git
   Scenario: commit flag fails before writing when the worktree is dirty
-    Given a file "VERSION" with content:
+    Given git repository "." has committed file "VERSION" with content:
       1.2.3
-    Given I run "rm -rf .git"
-    Given I run "git init"
-    Given I run "git config user.email test@example.com"
-    Given I run "git config user.name test-user"
-    Given I run "git add VERSION"
-    Given I run "git commit -m initial"
-    Given a file "notes.txt" with content:
+    Given git repository "." has untracked file "notes.txt" with content:
       dirty
     When I run "bump --commit" expecting exit code 1
     Then exit code is not 0
     Then file "VERSION" equals "1.2.3"
     Then stderr contains "working tree is not clean"
+    Then git repository "." is dirty
