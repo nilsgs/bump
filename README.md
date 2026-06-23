@@ -1,68 +1,92 @@
-# `bump` - Zero-config version bumps for repos
+![Banner](img/banner.png)
 
-`bump` finds known version fields in a repository and increments them in place. It is convention-based by design: no config file, no subcommands, and patch bumps by default.
+# bump
 
-## Features
+bump is a zero-config CLI for incrementing known version fields in a repository.
 
-- Zero-config repo scanning from the nearest `.git` root
-- Patch bump by default, with `--minor` and `--major` overrides
-- Optional `--commit` / `-c` flag to create a git commit after a successful bump
-- Supports common version locations out of the box
-- Refuses to guess when a recognized version field is invalid
-- Updates every supported version field it finds, even when files currently disagree
+It scans from the nearest Git root, updates every supported version field it
+finds, and fails before writing if a recognized version value is invalid.
 
-## Supported file types
+## Install
 
-`bump` scans for these files recursively:
+Prerequisites:
 
-- `VERSION`
-- `.curriculum`
-- `package.json`
-- `*.csproj`
-- `Directory.Build.props`
+- Go 1.26+
+- Git
 
-Supported fields:
+Linux / macOS:
 
-- `VERSION`: entire file content
-- `.curriculum`: top-level JSON `version`
-- `package.json`: top-level JSON `version`
-- `*.csproj` and `Directory.Build.props`: XML `<Version>`, `<VersionPrefix>`, and `<PackageVersion>` as SemVer, plus `<AssemblyVersion>` and `<FileVersion>` as four-part numeric versions
+```sh
+git clone https://github.com/nilsgs/bump.git
+cd bump
+./install.sh
+```
 
-Only existing recognized fields with a valid supported format are updated. Missing fields are ignored. A malformed supported file or an invalid recognized version value causes the run to fail before any files are written.
+Windows PowerShell:
 
-## Usage
+```powershell
+git clone https://github.com/nilsgs/bump.git
+cd bump
+.\install.ps1
+```
 
-```bash
+The installer builds from source, copies `bump` to `~/.bump/bin`, and updates
+your user `PATH` where supported.
+
+## Quick Start
+
+```sh
 bump
 bump --minor
 bump --major
 bump --commit
 ```
 
-Example output:
+## Usage
 
-```text
-VERSION (version): 0.1.0 -> 0.1.1
-src/app/package.json (version): 2.4.9 -> 2.4.10
-Updated 2 version fields in 2 files.
+Use `--help` for the full command surface:
+
+```sh
+bump --help
 ```
 
-## Installation
+Common examples:
 
-```bash
-./install.sh
-.\install.ps1
-make build
-make install
+```sh
+bump           # patch bump
+bump --minor   # minor bump
+bump --major   # major bump
+bump --commit  # bump and create a git commit
 ```
+
+Supported files include `VERSION`, `.curriculum`, `package.json`, `*.csproj`,
+and `Directory.Build.props`. Missing fields are ignored. Invalid recognized
+version fields fail the run before any file is written.
 
 ## Development
 
-```bash
-make test-local
-make test
-make build-test-image
-make test-smoko
+Prerequisites:
+
+- Go 1.26+
+- Task v3: <https://taskfile.dev/docs/installation>
+- Docker or Podman for `task smoke` and `task ci`
+
+Common tasks:
+
+```sh
+task test     # run native Go tests
+task build    # build the local binary into dist/
+task install  # build and copy the binary to the user install directory
+task smoke    # run Smoko specs
+task ci       # run test, build, and smoke
+task cross    # build the full OS/architecture matrix into dist/
+task clean    # remove dist/
 ```
 
-Build metadata is read from the root `VERSION` file and injected with `-ldflags`, matching the pattern used in the reference tools in this workspace.
+Smoke specs use tags for focused runs, for example `smoko run specs/ --tag failure`.
+
+The version is read from `VERSION` and stamped into the binary at build time.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
